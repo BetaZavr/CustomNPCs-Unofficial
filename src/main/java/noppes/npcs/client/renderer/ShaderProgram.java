@@ -1,10 +1,10 @@
 package noppes.npcs.client.renderer;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.util.ResourceLocation;
 import org.apache.commons.io.IOUtils;
 import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL20;
 
 import java.io.InputStream;
@@ -59,7 +59,7 @@ public class ShaderProgram {
     public void set2f(String n, float v1, float v2)             { GL20.glUniform2f(u(n), v1, v2); }
     public void set3f(String n, float v1, float v2, float v3)   { GL20.glUniform3f(u(n), v1, v2, v3); }
 
-    public static void texUnit(int unit) { GL13.glActiveTexture(unit); }
+    public static void texUnit(int unit) { GlStateManager.setActiveTexture(unit); }
 
     public void delete() {
         if (programId != 0) { GL20.glDeleteProgram(programId); }

@@ -24,6 +24,7 @@
     "entity.item.IEntityItemMixin",
     "entity.passive.IEntityVillagerMixin",
     "entity.player.EntityPlayerMixin",
+    "entity.player.InventoryPlayerMixin",
     "entity.player.IEntityPlayerMPMixin",
     "init.ItemsMixin",
     "inv.ContainerMixin",

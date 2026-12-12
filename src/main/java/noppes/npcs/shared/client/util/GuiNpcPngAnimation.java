@@ -3,6 +3,8 @@ package noppes.npcs.shared.client.util;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.GlStateManager;
+import noppes.npcs.client.util.GlCache;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 
@@ -52,7 +54,6 @@ public class GuiNpcPngAnimation {
         int heightSize = height / mcmetaFrameSize;
         // write current texture to baseBuffer
         ByteBuffer baseBuffer = BufferUtils.createByteBuffer(width * height * 4);
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D, textureId);
         GL11.glGetTexImage(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, baseBuffer);
         // create new textures
         for (int i = 0; i < mcmetaFrameSize; i++) {
@@ -66,11 +67,13 @@ public class GuiNpcPngAnimation {
             }
             // write buffer to new texture
             mcmetaTexturesFrames[i] = GL11.glGenTextures();
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, mcmetaTexturesFrames[i]);
+            GlStateManager.bindTexture(mcmetaTexturesFrames[i]);
             GL11.glTexParameterf(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
             GL11.glTexParameterf(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
             GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA, width, heightSize, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, buffer);
+            GlCache.forget(mcmetaTexturesFrames[i]);
         }
+        GlStateManager.bindTexture(textureId);
     }
 
     private int getFrame() {

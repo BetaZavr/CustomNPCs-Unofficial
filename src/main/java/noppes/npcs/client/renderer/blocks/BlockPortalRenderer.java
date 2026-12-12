@@ -16,6 +16,7 @@ import noppes.npcs.NoppesUtilServer;
 import noppes.npcs.blocks.custom.CustomBlockPortal;
 import noppes.npcs.blocks.custom.tiles.CustomTileEntityPortal;
 import noppes.npcs.client.renderer.ShaderProgram;
+import noppes.npcs.client.util.GlCache;
 import noppes.npcs.shared.common.util.LogWriter;
 import noppes.npcs.util.Util;
 import noppes.npcs.util.ValueUtil;
@@ -61,6 +62,8 @@ public class BlockPortalRenderer<T extends CustomTileEntityPortal> extends TileE
 				);
 				GlStateManager.depthMask(false);
 
+				ShaderProgram.texUnit(GL13.GL_TEXTURE1);
+				int prevTex1 = GlCache.boundTexture();
 				shader.use();
 				try {
 					shader.set1f("Alpha", ValueUtil.correctFloat(te.getAlpha(), 0.15f, 1.0f));
@@ -88,7 +91,7 @@ public class BlockPortalRenderer<T extends CustomTileEntityPortal> extends TileE
 				} finally {
 					shader.stop();
 					ShaderProgram.texUnit(GL13.GL_TEXTURE1);
-					GL11.glBindTexture(GL11.GL_TEXTURE_2D, 0);
+					GlCache.bindTexture(prevTex1);
 					ShaderProgram.texUnit(prevTexUnit);
 
 					if (!prevBlend) {
