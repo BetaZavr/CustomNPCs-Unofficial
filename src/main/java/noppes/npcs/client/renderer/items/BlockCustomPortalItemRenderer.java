@@ -14,6 +14,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 import noppes.npcs.CustomNpcs;
 import noppes.npcs.blocks.custom.CustomBlockPortal;
 import noppes.npcs.client.renderer.ShaderProgram;
+import noppes.npcs.client.util.GlCache;
 import noppes.npcs.client.renderer.blocks.BlockPortalRenderer;
 import noppes.npcs.items.ItemNpcBlock;
 import org.lwjgl.opengl.GL11;
@@ -88,6 +89,8 @@ public class BlockCustomPortalItemRenderer extends TileEntityItemStackRenderer {
         GlStateManager.depthMask(false);
         GlStateManager.disableCull();
 
+        ShaderProgram.texUnit(GL13.GL_TEXTURE1);
+        int prevTex1 = GlCache.boundTexture();
         shader.use();
         try {
             shader.set1f("Alpha", 0.85f);
@@ -113,7 +116,7 @@ public class BlockCustomPortalItemRenderer extends TileEntityItemStackRenderer {
         } finally {
             shader.stop();
             ShaderProgram.texUnit(GL13.GL_TEXTURE1);
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, 0);
+            GlCache.bindTexture(prevTex1);
             ShaderProgram.texUnit(prevTexUnit);
 
             if (!prevBlend) {

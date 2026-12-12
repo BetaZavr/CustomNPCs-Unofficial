@@ -15,6 +15,7 @@ import noppes.npcs.util.CustomNPCsScheduler;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
@@ -49,24 +50,25 @@ public class ContainerMixin {
      */
     @Overwrite
     protected void slotChangedCraftingGrid(World world, EntityPlayer player, InventoryCrafting invCrafting, InventoryCraftResult invCraftResult) {
-        if (world.isRemote) { return; }
-        // Change system of filling the crafting inventory is a little behind (1 tick)
-        CustomNPCsScheduler.runTack(() -> {
-            EntityPlayerMP playerMP = (EntityPlayerMP) player;
-            IRecipe irecipe = CraftingManager.findMatchingRecipe(invCrafting, world);
-            if (irecipe instanceof INpcRecipe && !((Availability) ((INpcRecipe) irecipe).getAvailability()).isAvailable(player)) {
-                invCraftResult.setInventorySlotContents(0, ItemStack.EMPTY);
-                playerMP.connection.sendPacket(new SPacketSetSlot(this.windowId, 0, ItemStack.EMPTY));
-                return;
-            }
-            ItemStack itemstack = ItemStack.EMPTY;
-            if (irecipe != null && (irecipe.isDynamic() || !world.getGameRules().getBoolean("doLimitedCrafting") || playerMP.getRecipeBook().isUnlocked(irecipe)))  {
-                invCraftResult.setRecipeUsed(irecipe);
-                itemstack = irecipe.getCraftingResult(invCrafting);
-            }
-            invCraftResult.setInventorySlotContents(0, itemstack);
-            playerMP.connection.sendPacket(new SPacketSetSlot(this.windowId, 0, itemstack));
-        }, 50);
+        if (world.isRemote || !(player instanceof EntityPlayerMP)) { return; }
+        EntityPlayerMP playerMP = (EntityPlayerMP) player;
+        npcs$updateCraftResult(world, playerMP, invCrafting, invCraftResult, true);
+        CustomNPCsScheduler.runTack(() -> playerMP.getServerWorld().addScheduledTask(() -> npcs$updateCraftResult(world, playerMP, invCrafting, invCraftResult, false)), 50);
+    }
+
+    @Unique
+    private void npcs$updateCraftResult(World world, EntityPlayerMP player, InventoryCrafting invCrafting, InventoryCraftResult invCraftResult, boolean force) {
+        if (!force && player.openContainer != (Object) this) { return; }
+        IRecipe irecipe = CraftingManager.findMatchingRecipe(invCrafting, world);
+        ItemStack itemstack = ItemStack.EMPTY;
+        boolean available = !(irecipe instanceof INpcRecipe) || ((Availability) ((INpcRecipe) irecipe).getAvailability()).isAvailable(player);
+        if (irecipe != null && available && (irecipe.isDynamic() || !world.getGameRules().getBoolean("doLimitedCrafting") || player.getRecipeBook().isUnlocked(irecipe))) {
+            invCraftResult.setRecipeUsed(irecipe);
+            itemstack = irecipe.getCraftingResult(invCrafting);
+        }
+        if (!force && ItemStack.areItemStacksEqual(invCraftResult.getStackInSlot(0), itemstack)) { return; }
+        invCraftResult.setInventorySlotContents(0, itemstack);
+        player.connection.sendPacket(new SPacketSetSlot(windowId, 0, itemstack));
     }
 
 }
